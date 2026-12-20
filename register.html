@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExtremeNations — Register</title>
+<style>
+*{box-sizing:border-box}html,body{min-height:100%;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#fff;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.58)),url("https://raw.githubusercontent.com/christpilled/ExtremeNations/main/background_1024x576.jpg") center/cover fixed no-repeat}
+.panel{width:min(100%,430px);padding:38px 34px 30px;background:rgba(0,0,0,.76);border:1px solid rgba(255,255,255,.18);border-radius:8px;box-shadow:0 18px 55px rgba(0,0,0,.45)}
+h1{margin:0 0 28px;text-align:center;font-family:Impact,Haettenschweiler,"Arial Narrow Bold",sans-serif;font-size:48px;font-weight:400;letter-spacing:1.5px}
+.field{display:block;margin-bottom:17px}.field span{display:block;margin-bottom:7px;font-size:14px}
+.field input{width:100%;height:44px;padding:0 12px;color:#fff;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.30);border-radius:4px;outline:none}
+.field input:focus{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.14)}
+.remember{display:flex;align-items:center;gap:9px;margin:5px 0 22px;font-size:14px;cursor:pointer}.remember input{width:16px;height:16px;accent-color:#159b32}
+.submit{width:100%;min-height:45px;color:#fff;cursor:pointer;background:linear-gradient(#159b32,#07551b);border:1px solid #168a30;border-radius:5px;font-size:16px;font-weight:700}
+.message{min-height:20px;margin:15px 0 0;text-align:center;font-size:13px;color:#eee}
+.switch{margin:22px 0 0;text-align:center;font-size:14px;color:#ddd}.switch a{color:#fff}
+@media(max-width:480px){.panel{padding:30px 22px 25px}h1{font-size:42px}}
+</style>
+</head>
+<body>
+<main class="panel">
+<h1>Register</h1>
+<form id="form">
+<label class="field"><span>Username</span><input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="24" required></label>
+<label class="field"><span>Email</span><input id="email" name="email" type="email" autocomplete="email"  required></label>
+<label class="field"><span>Password</span><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+<label class="remember"><input id="remember" type="checkbox"> Remember me</label>
+<button class="submit" type="submit">Create account</button>
+<p class="message" id="message" role="status" aria-live="polite"></p>
+</form>
+<p class="switch">Already have an account? <a href="login.html">Login</a></p>
+</main>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL = 'https://yvkawyrdbsdpndlzowia.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2a2F3eXJkYnNkcG5kbHpvd2lhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODg0MTMsImV4cCI6MjExMzM2NDQxM30.HJuMp-MjyQPgtw53qXSIOZM2y28rDZ-V4rJmpFeXtzA';
+
+const remember = document.getElementById('remember');
+const storage = remember.checked ? window.localStorage : window.sessionStorage;
+const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: {
+    storage,
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true
+  }
+});
+
+const form = document.getElementById('form');
+const message = document.getElementById('message');
+const submit = form.querySelector('button[type="submit"]');
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  message.textContent = '';
+  submit.disabled = true;
+  submit.textContent = 'Creating account...';
+
+  const username = document.getElementById('username').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: { username }
+      }
+    });
+
+    if (error) throw error;
+
+    if (data.session) {
+      message.textContent = 'Account created! You are now signed in.';
+    } else {
+      message.textContent = 'Account created. Check your email to confirm your address, then log in.';
+    }
+    form.reset();
+  } catch (error) {
+    message.textContent = error.message || 'Registration failed. Please try again.';
+  } finally {
+    submit.disabled = false;
+    submit.textContent = 'Create account';
+  }
+});
+</script>
+
+</body>
+</html>
