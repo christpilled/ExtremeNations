@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ExtremeNations — Play</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Arial,Helvetica,sans-serif;color:white}
+body{min-height:100vh;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.58)),url("https://raw.githubusercontent.com/christpilled/ExtremeNations/main/background_1024x576.jpg") center/cover fixed no-repeat;overflow:hidden}
+.menu{min-height:100vh;display:flex;align-items:center;justify-content:space-between;padding:5vh 7vw 10vh}.side{display:flex;flex-direction:column;gap:22px;width:min(250px,25vw)}
+.game-button{min-height:58px;padding:13px 18px;color:#fff;background:rgba(0,0,0,.88);border:1px solid #ffffff40;border-radius:4px;font-size:19px;font-weight:bold;cursor:pointer;box-shadow:0 7px 20px #0005}.game-button:hover{background:#292929;border-color:#fff}
+.credit{position:fixed;bottom:18px;left:0;right:0;text-align:center;font-size:15px;text-shadow:0 2px 5px #000}
+.window{display:none;position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,calc(100vw - 28px));max-height:78vh;overflow:auto;background:rgba(0,0,0,.89);border:1px solid #ffffff55;border-radius:6px;box-shadow:0 18px 55px #000a}.window.open{display:block}
+.window-header{display:flex;justify-content:space-between;align-items:center;padding:14px 17px;background:#0009;border-bottom:1px solid #ffffff30;cursor:move;user-select:none;font-size:20px;font-weight:bold}.close{color:white;background:none;border:0;font-size:25px;cursor:pointer}.content{padding:20px}.content p{line-height:1.55;margin:0 0 14px}
+.field{display:block;margin-bottom:14px}.field span{display:block;font-size:13px;margin-bottom:6px;color:#ddd}.field input{width:100%;height:40px;padding:0 10px;color:white;background:#ffffff17;border:1px solid #ffffff55;border-radius:3px}.field input:focus{outline:1px solid white}
+.action{padding:10px 15px;color:white;background:#171717;border:1px solid #777;border-radius:3px;cursor:pointer;font-weight:bold}.message,.note{font-size:12px;color:#ddd;line-height:1.5}.nation{font-size:18px;font-weight:bold;margin:0 0 10px;overflow-wrap:anywhere}
+@media(max-width:620px){.menu{padding:5vh 5vw 12vh;gap:14px}.side{width:46%;gap:14px}.game-button{font-size:15px;min-height:52px;padding:10px 7px}}
+</style></head><body>
+<main class="menu"><div class="side">
+<button class="game-button" onclick="location.href='map.html'">Enter Battle</button>
+<button class="game-button" data-open="optionsWindow">Options</button>
+<button class="game-button" onclick="location.href='https://christpilled.github.io/ExtremeNations/'">Quit</button>
+</div><div class="side">
+<button class="game-button" data-open="nationsWindow">View nations</button>
+<button class="game-button" data-open="requestWindow">Request a nation</button>
+<button class="game-button" data-open="aboutWindow">About UW</button>
+</div></main><div class="credit">Made by Brutalni</div>
+
+<section class="window" id="optionsWindow"><header class="window-header">Options<button class="close">×</button></header><div class="content">
+<label class="field"><span>Player name</span><input id="playerName" maxlength="24"></label>
+<label class="field"><span>Email address</span><input id="playerEmail" type="email"></label>
+<label class="field"><span>Current password</span><input value="••••••••••••" disabled></label>
+<p class="note">Your current password cannot be viewed. You can set a new password below.</p>
+<label class="field"><span>New password</span><input id="newPassword" type="password" minlength="8" placeholder="At least 8 characters"></label>
+<button class="action" id="saveOptions">Save changes</button><p class="message" id="optionsMessage"></p>
+</div></section>
+
+<section class="window" id="nationsWindow"><header class="window-header">Existing nations<button class="close">×</button></header><div class="content"><div id="nationList">Loading nations...</div><p class="message" id="nationsMessage"></p></div></section>
+<section class="window" id="requestWindow"><header class="window-header">Request a nation<button class="close">×</button></header><div class="content"><p>Join the official discord and contact the UW CountryContactor member that will soon send that message to the UW leader and he will forward it to the administrator of the game.</p></div></section>
+<section class="window" id="aboutWindow"><header class="window-header">About UW<button class="close">×</button></header><div class="content"><p>UW (United World) is a group that is extremly rich, you can ask it to give you some money and you pay back after some time, you can ask it for protection and such. current leader is TheMilkInspector</p></div></section>
+
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const supabase=createClient('https://yvkawyrdbsdpndlzowia.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2a2F3eXJkYnNkcG5kbHpvd2lhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODg0MTMsImV4cCI6MjExMzM2NDQxM30.HJuMp-MjyQPgtw53qXSIOZM2y28rDZ-V4rJmpFeXtzA');
+const $=id=>document.getElementById(id);let user=null,profile=null;
+function open(id){document.querySelectorAll('.window').forEach(w=>w.classList.remove('open'));$(id).classList.add('open');}
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{open(b.dataset.open);if(b.dataset.open==='nationsWindow')loadNations()}));
+document.querySelectorAll('.close').forEach(b=>b.addEventListener('click',()=>b.closest('.window').classList.remove('open')));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.window').forEach(w=>w.classList.remove('open'))});
+document.querySelectorAll('.window').forEach(panel=>{const bar=panel.querySelector('.window-header');let drag=false,dx=0,dy=0;bar.addEventListener('pointerdown',e=>{if(e.target.closest('.close'))return;drag=true;let r=panel.getBoundingClientRect();panel.style.left=r.left+'px';panel.style.top=r.top+'px';panel.style.transform='none';dx=e.clientX-r.left;dy=e.clientY-r.top;bar.setPointerCapture(e.pointerId)});bar.addEventListener('pointermove',e=>{if(!drag)return;panel.style.left=Math.max(0,Math.min(innerWidth-panel.offsetWidth,e.clientX-dx))+'px';panel.style.top=Math.max(0,Math.min(innerHeight-55,e.clientY-dy))+'px'});bar.addEventListener('pointerup',()=>drag=false);bar.addEventListener('pointercancel',()=>drag=false)});
+async function init(){const {data,error}=await supabase.auth.getUser();if(error||!data.user){alert('Please log in first.');location.href='login.html';return}user=data.user;$('playerEmail').value=user.email||'';const p=await supabase.from('profiles').select('username').eq('id',user.id).single();if(p.error){$('optionsMessage').textContent='Could not load profile: '+p.error.message;return}profile=p.data;$('playerName').value=profile.username||''}
+init();
+$('saveOptions').addEventListener('click',async()=>{if(!user)return;let msg=$('optionsMessage');msg.textContent='Saving...';let name=$('playerName').value.trim(),email=$('playerEmail').value.trim(),pw=$('newPassword').value;try{if(name.length<3||name.length>24)throw Error('Name must be 3–24 characters.');if(!email)throw Error('Enter a valid email.');if(name!==profile.username){let r=await supabase.from('profiles').update({username:name}).eq('id',user.id);if(r.error)throw Error('Name update failed: '+r.error.message+' (you may need the SQL UPDATE policy described in the instructions).');profile.username=name}if(email!==(user.email||'')){let r=await supabase.auth.updateUser({email});if(r.error)throw r.error;msg.textContent='Email change requested. Check your inbox to confirm it.'}if(pw){if(pw.length<8)throw Error('New password must be at least 8 characters.');let r=await supabase.auth.updateUser({password:pw});if(r.error)throw r.error;$('newPassword').value='';msg.textContent+=' Password updated.'}if(!msg.textContent||msg.textContent==='Saving...')msg.textContent='Changes saved.'}catch(e){msg.textContent=e.message||'Could not save changes.'}});
+async function loadNations(){let list=$('nationList');list.textContent='Loading nations...';let {data,error}=await supabase.from('nations').select('name,color').order('name');if(error){list.textContent='The nations list is not configured yet. Create a public nations table with name and color columns.';$('nationsMessage').textContent='Database: '+error.message;return}list.replaceChildren();if(!data.length){list.textContent='No nations have been added yet.';return}for(const n of data){let row=document.createElement('div');row.className='nation';row.textContent=(n.color||'#ffffff')+' '+n.name;if(CSS.supports('color',String(n.color||'#fff')))row.style.color=n.color||'#fff';list.appendChild(row)}}
+</script></body></html>
