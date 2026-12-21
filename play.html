@@ -11,7 +11,25 @@ body{min-height:100vh;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.58)
 .field{display:block;margin-bottom:14px}.field span{display:block;font-size:13px;margin-bottom:6px;color:#ddd}.field input{width:100%;height:40px;padding:0 10px;color:white;background:#ffffff17;border:1px solid #ffffff55;border-radius:3px}.field input:focus{outline:1px solid white}
 .action{padding:10px 15px;color:white;background:#171717;border:1px solid #777;border-radius:3px;cursor:pointer;font-weight:bold}.message,.note{font-size:12px;color:#ddd;line-height:1.5}.nation{font-size:18px;font-weight:bold;margin:0 0 10px;overflow-wrap:anywhere}
 @media(max-width:620px){.menu{padding:5vh 5vw 12vh;gap:14px}.side{width:46%;gap:14px}.game-button{font-size:15px;min-height:52px;padding:10px 7px}}
+
+.login-screen{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:#000;padding:20px}
+.login-card{width:min(390px,100%);padding:28px;background:#101010;border:1px solid #ffffff55;border-radius:6px;box-shadow:0 18px 55px #000a}
+.login-card h1{margin:0 0 22px;text-align:center;font-size:26px;letter-spacing:1px}
+.login-card .action{width:100%;min-height:44px;margin-top:4px}
+.login-error{min-height:20px;margin:14px 0 0;color:#ffaaaa;text-align:center;font-size:14px}
+#app{display:none}
 </style></head><body>
+<section class="login-screen" id="loginScreen">
+  <form class="login-card" id="loginForm">
+    <h1>EXTREMENATIONS</h1>
+    <label class="field"><span>Account email</span><input id="loginEmail" type="email" autocomplete="username" required placeholder="Enter your account email"></label>
+    <label class="field"><span>Password</span><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Enter your password"></label>
+    <button class="action" id="loginButton" type="submit">Login</button>
+    <p class="login-error" id="loginError" role="status"></p>
+  </form>
+</section>
+<div id="app">
+
 <main class="menu"><div class="side">
 <button class="game-button" onclick="location.href='map.html'">Enter Battle</button>
 <button class="game-button" data-open="optionsWindow">Options</button>
@@ -35,7 +53,7 @@ body{min-height:100vh;background:linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.58)
 <section class="window" id="requestWindow"><header class="window-header">Request a nation<button class="close">×</button></header><div class="content"><p>Join the official discord and contact the UW CountryContactor member that will soon send that message to the UW leader and he will forward it to the administrator of the game.</p></div></section>
 <section class="window" id="aboutWindow"><header class="window-header">About UW<button class="close">×</button></header><div class="content"><p>UW (United World) is a group that is extremly rich, you can ask it to give you some money and you pay back after some time, you can ask it for protection and such. current leader is TheMilkInspector</p></div></section>
 
-<script type="module">
+</div>\n<script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://yvkawyrdbsdpndlzowia.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl2a2F3eXJkYnNkcG5kbHpvd2lhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3ODg0MTMsImV4cCI6MjExMzM2NDQxM30.HJuMp-MjyQPgtw53qXSIOZM2y28rDZ-V4rJmpFeXtzA');
 const $=id=>document.getElementById(id);let user=null,profile=null;
@@ -44,8 +62,37 @@ document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',(
 document.querySelectorAll('.close').forEach(b=>b.addEventListener('click',()=>b.closest('.window').classList.remove('open')));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.window').forEach(w=>w.classList.remove('open'))});
 document.querySelectorAll('.window').forEach(panel=>{const bar=panel.querySelector('.window-header');let drag=false,dx=0,dy=0;bar.addEventListener('pointerdown',e=>{if(e.target.closest('.close'))return;drag=true;let r=panel.getBoundingClientRect();panel.style.left=r.left+'px';panel.style.top=r.top+'px';panel.style.transform='none';dx=e.clientX-r.left;dy=e.clientY-r.top;bar.setPointerCapture(e.pointerId)});bar.addEventListener('pointermove',e=>{if(!drag)return;panel.style.left=Math.max(0,Math.min(innerWidth-panel.offsetWidth,e.clientX-dx))+'px';panel.style.top=Math.max(0,Math.min(innerHeight-55,e.clientY-dy))+'px'});bar.addEventListener('pointerup',()=>drag=false);bar.addEventListener('pointercancel',()=>drag=false)});
-async function init(){const {data,error}=await supabase.auth.getUser();if(error||!data.user){alert('Please log in first.');location.href='login.html';return}user=data.user;$('playerEmail').value=user.email||'';const p=await supabase.from('profiles').select('username').eq('id',user.id).single();if(p.error){$('optionsMessage').textContent='Could not load profile: '+p.error.message;return}profile=p.data;$('playerName').value=profile.username||''}
-init();
+async function enterGame(authUser){
+  user=authUser;
+  $('playerEmail').value=user.email||'';
+  const p=await supabase.from('profiles').select('username').eq('id',user.id).single();
+  if(p.error){
+    $('loginError').textContent='Account found, but profile could not load. Please try again.';
+    await supabase.auth.signOut();
+    user=null;
+    return;
+  }
+  profile=p.data;
+  $('playerName').value=profile.username||'';
+  $('loginScreen').style.display='none';
+  $('app').style.display='block';
+}
+$('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=$('loginButton'),errorBox=$('loginError');
+  const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
+  errorBox.textContent='';
+  button.disabled=true;
+  button.textContent='Logging in...';
+  const {data,error}=await supabase.auth.signInWithPassword({email,password});
+  button.disabled=false;
+  button.textContent='Login';
+  if(error||!data.user){
+    errorBox.textContent='No account exist';
+    return;
+  }
+  await enterGame(data.user);
+});
 $('saveOptions').addEventListener('click',async()=>{if(!user)return;let msg=$('optionsMessage');msg.textContent='Saving...';let name=$('playerName').value.trim(),email=$('playerEmail').value.trim(),pw=$('newPassword').value;try{if(name.length<3||name.length>24)throw Error('Name must be 3–24 characters.');if(!email)throw Error('Enter a valid email.');if(name!==profile.username){let r=await supabase.from('profiles').update({username:name}).eq('id',user.id);if(r.error)throw Error('Name update failed: '+r.error.message+' (you may need the SQL UPDATE policy described in the instructions).');profile.username=name}if(email!==(user.email||'')){let r=await supabase.auth.updateUser({email});if(r.error)throw r.error;msg.textContent='Email change requested. Check your inbox to confirm it.'}if(pw){if(pw.length<8)throw Error('New password must be at least 8 characters.');let r=await supabase.auth.updateUser({password:pw});if(r.error)throw r.error;$('newPassword').value='';msg.textContent+=' Password updated.'}if(!msg.textContent||msg.textContent==='Saving...')msg.textContent='Changes saved.'}catch(e){msg.textContent=e.message||'Could not save changes.'}});
 async function loadNations(){let list=$('nationList');list.textContent='Loading nations...';let {data,error}=await supabase.from('nations').select('name,color').order('name');if(error){list.textContent='The nations list is not configured yet. Create a public nations table with name and color columns.';$('nationsMessage').textContent='Database: '+error.message;return}list.replaceChildren();if(!data.length){list.textContent='No nations have been added yet.';return}for(const n of data){let row=document.createElement('div');row.className='nation';row.textContent=(n.color||'#ffffff')+' '+n.name;if(CSS.supports('color',String(n.color||'#fff')))row.style.color=n.color||'#fff';list.appendChild(row)}}
 </script></body></html>
